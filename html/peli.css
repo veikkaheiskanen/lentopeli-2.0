@@ -84,3 +84,22 @@ button {
 .header-button[aria-selected="true"] {
     border: 1px solid #ffffff;
 }
+
+#map {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    right: 400px;
+}
+
+.maplibregl-popup-content {
+    color: #0f172a;
+}
+
+.maplibregl-popup-content button {
+    width: 100%;
+    font-size: 14px;
+    padding: 6px 10px;
+    margin-top: 6px;
+}
