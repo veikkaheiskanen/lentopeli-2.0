@@ -1,0 +1,86 @@
+body {
+    margin: 0 auto;
+    min-height: 100vh;
+    background: linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45)), url(img/map.jpg) center ;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.sivupalkki {
+    height: 100vh;
+    width: 400px;
+    position: fixed;
+    top: 0;
+    right: 0;
+    background-color: #2f3236;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 20px;
+}
+
+h1 {
+    margin-top: 50px;
+    text-align: center;
+    margin-right: 400px;
+}
+
+.buttons {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    width: 100%;
+    gap: 10px;
+    transform: translateY(-100px);
+}
+
+.buttons[hidden] {
+    display: none;
+}
+
+button {
+    width: 300px;
+    font-size: 20px;
+    background-color: #2f3236;
+    border-color: rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+    color: #ffffff;
+}
+
+.headers {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-evenly;
+    width: 100%;
+    margin-bottom: 20px;
+    position: relative;
+    z-index: 1;
+}
+
+.header-button {
+    width: 50%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 1.5rem;
+    cursor: pointer;
+}
+
+.header-button:hover,
+.header-button:focus-visible {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.header-button:active {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+.header-button[aria-selected="true"] {
+    border: 1px solid #ffffff;
+}

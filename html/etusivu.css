@@ -1,0 +1,68 @@
+body{
+    /* width: 1200px; */
+    margin: 0 auto;
+    min-height: 100vh;
+    background: linear-gradient(rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0.45)), url(img/lentokenttä.jpg) center ;
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.btn-primary{
+    background-color: #2f3236;
+    border-color: rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+}
+
+.btn-primary:hover{
+    background-color: #3a3d42;
+}
+
+.form-background{
+    height: 500px;
+    width: 800px;
+    margin-top: 100px;
+    border-radius: 15px;
+    box-shadow: 0 0 10px rgb(0, 0, 0);
+    backdrop-filter: blur(2px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    background-color: #77777722;
+}
+
+h1{
+    color: #ffffff;
+    text-align: center;
+    /* position: absolute;
+    z-index: 100;
+    top: 50px;
+    left: 50%;
+    transform: translateX(-50%); */
+    font-size: 2rem;
+    font-weight: 600;
+    margin-bottom: 12px;
+}
+
+#uusi,
+#kirjaudu{
+    width: 25%;
+    font-size: 20px;
+}
+
+#alas{
+    font-size: 15px;
+    margin-top: auto;
+    margin-bottom: 25px;
+}
+
+#paluu {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    font-size: 20px;
+    border-radius: 50px;
+}
