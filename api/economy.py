@@ -12,7 +12,7 @@ class Economy:
 
     def __init__(self, starting_countries=None):
         self.starting_countries = starting_countries or []
-        self.money = 100.0
+        self.money = 1000000.0
         self.upgrades = {
             "ticket_price": {
                 "title": "Ticket Prices",
@@ -79,6 +79,18 @@ class Economy:
             )
             upgrade["level"] = 1 if is_starting_country else 0
             upgrade["cost"] = upgrade["base_cost"]
+        self.sync_unlocked_country_upgrades()
+
+    def sync_unlocked_country_upgrades(self):
+        """Marks country unlock upgrades as owned when their country is unlocked."""
+        world_map = getattr(self, "_world_map", None)
+        if not world_map:
+            return
+
+        for upgrade in self.upgrades.values():
+            country = upgrade.get("country")
+            if country and world_map.is_unlocked(country):
+                upgrade["level"] = 1
 
     def buy_upgrade(self, upgrade_id, on_unlock_callback=None):
         """Attempts to purchase the specified upgrade using current funds."""

@@ -117,6 +117,8 @@ def apply_save(save_data, economy, world_map, plane, dev_console=None):
         if unlocked and world_map:
             for c in unlocked:
                 world_map.unlock_country(c)
+        if economy:
+            economy.sync_unlocked_country_upgrades()
 
         # Old saves may also contain an SVG "position"; it is ignored, the ICAO is authoritative.
         plane_data = save_data.get("plane") or {}

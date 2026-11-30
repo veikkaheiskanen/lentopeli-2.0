@@ -16,40 +16,41 @@
     <div id="map"></div>
 
     <div class="sivupalkki">
+        <div class="money-display" aria-live="polite">
+            <div class="money-stat">
+                <span>Money</span>
+                <strong id="money-amount">0 €</strong>
+            </div>
+            <div class="money-stat">
+                <span>Passive income</span>
+                <strong id="income-per-second">0 €/s</strong>
+            </div>
+        </div>
         <div class="headers" role="tablist" aria-label="Sidebar sections">
             <button type="button" class="header-button" id="updates-tab" role="tab" aria-selected="true" aria-controls="updates-panel">Updates</button>
             <button type="button" class="header-button" id="rebirth-tab" role="tab" aria-selected="false" aria-controls="rebirth-panel">Rebirth</button>
         </div>
         <div class="buttons" id="updates-panel" role="tabpanel" aria-labelledby="updates-tab">
-            <button type="button" class="btn">Update 1</button>
-            <button type="button" class="btn">Update 2</button>
-            <button type="button" class="btn">Update 3</button>
-            <button type="button" class="btn">Update 4</button>
-            <button type="button" class="btn">Update 5</button>
-            <button type="button" class="btn">Update 6</button>
+            <button type="button" class="btn" data-upgrade="ticket_price"></button>
+            <button type="button" class="btn" data-upgrade="flight_speed"></button>
+            <button type="button" class="btn" data-upgrade="marketing"></button>
+            <button type="button" class="btn" data-upgrade="unlock_se"></button>
+            <button type="button" class="btn" data-upgrade="unlock_no"></button>
+            <button type="button" class="btn" data-upgrade="unlock_dk"></button>
         </div>
         <div class="buttons" id="rebirth-panel" role="tabpanel" aria-labelledby="rebirth-tab" hidden>
-            <button type="button" class="btn">Rebirth 1</button>
-            <button type="button" class="btn">Rebirth 2</button>
-            <button type="button" class="btn">Rebirth 3</button>
-            <button type="button" class="btn">Rebirth 4</button>
-            <button type="button" class="btn">Rebirth 5</button>
-            <button type="button" class="btn">Rebirth 6</button>
+            <p id="rebirth-status"></p>
+            <p id="income-multiplier"></p>
+            <button type="button" class="btn" data-action="rebirth"></button>
+            <button type="button" class="btn" data-rebirth-upgrade="money_mult"></button>
+            <button type="button" class="btn" data-rebirth-upgrade="rb_mult"></button>
+            <button type="button" class="btn" data-rebirth-upgrade="flight_bots"></button>
         </div>
+        <p id="game-status" role="status" aria-live="polite"></p>
     </div>
 
-    <script>
-        document.querySelector(".headers").addEventListener("click", (event) => {
-            const tab = event.target.closest(".header-button");
-            if (!tab) return;
-
-            document.querySelectorAll(".header-button").forEach((button) => {
-                const selected = button === tab;
-                button.setAttribute("aria-selected", selected);
-                document.getElementById(button.getAttribute("aria-controls")).hidden = !selected;
-            });
-        });
-    </script>
+    
+    
     <script src="map.js"></script>
 </body>
 </html>

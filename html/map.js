@@ -16,6 +16,14 @@ const API_FILES = [
     "save_manager.py",
     "game.py",
 ];
+const SAVE_STORAGE_KEY = "lentopeli-savegame";
+const compactNumberFormatter = new Intl.NumberFormat("en-US", {
+    notation: "compact",
+    maximumFractionDigits: 1,
+});
+const integerNumberFormatter = new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 0,
+});
 
 const SQLITE_DB_SHIM = `
 import sqlite3
@@ -70,6 +78,27 @@ function getMapState() {
     return JSON.parse(pyodide.runPython("import json; json.dumps(game.map_state())"));
 }
 
+function formatCompactNumber(value) {
+    return Math.abs(value) >= 1000
+        ? compactNumberFormatter.format(value)
+        : integerNumberFormatter.format(value);
+}
+
+function formatMoney(value) {
+    return `${formatCompactNumber(value)} €`;
+}
+
+function saveGameToBrowser() {
+    if (!pyodide.runPython("game.save()")) {
+        document.getElementById("game-status").textContent = "Peliä ei voi tallentaa.";
+        return false;
+    }
+
+    const saveData = pyodide.FS.readFile("savegame.json", { encoding: "utf8" });
+    window.localStorage.setItem(SAVE_STORAGE_KEY, saveData);
+    return true;
+}
+
 function updateCountries(unlocked) {
     if (!originalCountriesFill || !map.getLayer("countries-fill")) return;
     const iso3 = unlocked.map((c) => ISO2_TO_ISO3[c] || c);
@@ -110,6 +139,7 @@ function updateMapLayers(state) {
 function updateFlightVisuals(state) {
     let routeFeatures = [];
     let planeFeatures = [];
+    const botFeatures = [];
 
     if (state.flight.is_flying && state.flight.origin && state.flight.destination) {
         const orig = airportsById[state.flight.origin];
@@ -136,8 +166,60 @@ function updateFlightVisuals(state) {
         }
     }
 
+    for (const bot of state.bots) {
+        let coordinates;
+        if (bot.is_flying && bot.origin && bot.destination) {
+            const origin = airportsById[bot.origin];
+            const destination = airportsById[bot.destination];
+            if (!origin || !destination) continue;
+
+            coordinates = [
+                origin.longitude + (destination.longitude - origin.longitude) * bot.progress,
+                origin.latitude + (destination.latitude - origin.latitude) * bot.progress,
+            ];
+        } else {
+            const airport = airportsById[bot.current_airport];
+            if (!airport) continue;
+            coordinates = [airport.longitude, airport.latitude];
+        }
+
+        botFeatures.push({
+            type: "Feature",
+            geometry: { type: "Point", coordinates },
+            properties: { id: bot.id },
+        });
+    }
+
     map.getSource("flight-route").setData({ type: "FeatureCollection", features: routeFeatures });
     map.getSource("plane").setData({ type: "FeatureCollection", features: planeFeatures });
+    map.getSource("bot-planes").setData({ type: "FeatureCollection", features: botFeatures });
+}
+
+function handleGameAction(event) {
+    const button = event.target.closest("[data-upgrade], [data-rebirth-upgrade], [data-action='rebirth']");
+    if (!button || button.disabled) return;
+
+    let success = false;
+    if (button.dataset.upgrade) {
+        success = pyodide.runPython(`game.buy_upgrade(${JSON.stringify(button.dataset.upgrade)})`);
+    } else if (button.dataset.rebirthUpgrade) {
+        success = pyodide.runPython(`game.buy_rebirth_upgrade(${JSON.stringify(button.dataset.rebirthUpgrade)})`);
+    } else if (button.dataset.action === "rebirth") {
+        success = pyodide.runPython("game.perform_rebirth()");
+    }
+
+    const status = document.getElementById("game-status");
+    if (!success) {
+        status.textContent = "Action could not be completed. Check your money or rebirth points.";
+        return;
+    }
+
+    status.textContent = "";
+    saveGameToBrowser();
+    const state = getState();
+    updateMoneyDisplay(state);
+    updateMapLayers(state);
+    updateFlightVisuals(state);
 }
 
 function openAirportPopup(feature) {
@@ -153,7 +235,7 @@ function openAirportPopup(feature) {
     } else if (state.flight.is_flying) {
         btnHtml = `<button type="button" disabled>Flying...</button>`;
     } else if (info) {
-        btnHtml = `<button type="button" id="fly-here-btn">Fly here (+${Math.round(info.earnings)} €)</button>`;
+        btnHtml = `<button type="button" id="fly-here-btn">Fly here (+${formatMoney(info.earnings)})</button>`;
     }
 
     if (activePopup) activePopup.remove();
@@ -191,11 +273,16 @@ map.on("load", async () => {
         pyodide.FS.writeFile(file, await res.text());
     }
 
-    pyodide.runPython("from game import Game\ngame = Game()");
+    const savedGame = window.localStorage.getItem(SAVE_STORAGE_KEY);
+    if (savedGame) pyodide.FS.writeFile("savegame.json", savedGame);
+    pyodide.runPython("from game import Game\ngame = Game()\ngame.load()");
+    document.querySelector(".sivupalkki").addEventListener("click", handleGameAction);
+    window.addEventListener("pagehide", saveGameToBrowser);
 
     map.addSource("airports", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     map.addSource("flight-route", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     map.addSource("plane", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addSource("bot-planes", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
 
     map.addLayer({
         id: "flight-route-layer",
@@ -229,6 +316,18 @@ map.on("load", async () => {
         },
     });
 
+    map.addLayer({
+        id: "bot-planes-layer",
+        type: "circle",
+        source: "bot-planes",
+        paint: {
+            "circle-radius": 6,
+            "circle-color": "#22c55e",
+            "circle-stroke-width": 1.5,
+            "circle-stroke-color": "#ffffff",
+        },
+    });
+
     map.on("click", "airports-layer", (e) => openAirportPopup(e.features[0]));
     map.on("mouseenter", "airports-layer", () => { map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", "airports-layer", () => { map.getCanvas().style.cursor = ""; });
@@ -236,8 +335,10 @@ map.on("load", async () => {
     const initial = getState();
     updateMapLayers(initial);
     updateFlightVisuals(initial);
+    updateMoneyDisplay(initial);
 
     let last = performance.now();
+    let lastSave = last;
     let wasFlying = false;
     setInterval(() => {
         const now = performance.now();
@@ -245,9 +346,60 @@ map.on("load", async () => {
         last = now;
         pyodide.runPython(`game.update(${dt})`);
         const state = getState();
+        updateMoneyDisplay(state);
+        if (now - lastSave >= 15000) {
+            lastSave = now;
+            saveGameToBrowser();
+        }
         const landed = wasFlying && !state.flight.is_flying;
         wasFlying = state.flight.is_flying;
         if (landed) updateMapLayers(state);
-        if (state.flight.is_flying || landed) updateFlightVisuals(state);
+        updateFlightVisuals(state);
     }, 100);
 });
+
+document.querySelector(".headers").addEventListener("click", (event) => {
+            const tab = event.target.closest(".header-button");
+            if (!tab) return;
+
+            document.querySelectorAll(".header-button").forEach((button) => {
+                const selected = button === tab;
+                button.setAttribute("aria-selected", selected);
+                document.getElementById(button.getAttribute("aria-controls")).hidden = !selected;
+            });
+        });
+
+        function updateMoneyDisplay(state) {
+            document.getElementById("money-amount").textContent =
+                formatMoney(state.money);
+            const incomePerSecond =
+                state.upgrades.marketing.level * 2 * state.rebirth.money_multiplier;
+            document.getElementById("income-per-second").textContent =
+                `${formatMoney(incomePerSecond)}/s`;
+
+            document.querySelectorAll("[data-upgrade]").forEach((button) => {
+                const upgrade = state.upgrades[button.dataset.upgrade];
+                const limit = upgrade.max
+                    ? `${formatCompactNumber(upgrade.level)}/${formatCompactNumber(upgrade.max)}`
+                    : `Lv. ${formatCompactNumber(upgrade.level)}`;
+                button.textContent = `${upgrade.title} (${upgrade.description}) — ${formatMoney(upgrade.cost)} · ${limit}`;
+                button.disabled = state.money < upgrade.cost
+                    || (upgrade.max !== null && upgrade.level >= upgrade.max);
+            });
+
+            const rebirth = state.rebirth;
+            document.getElementById("rebirth-status").textContent =
+                `Rebirths: ${formatCompactNumber(rebirth.count)} · Rebirth points: ${formatCompactNumber(rebirth.points)}`;
+            document.getElementById("income-multiplier").textContent =
+                `Income multiplier: ${formatCompactNumber(rebirth.money_multiplier)}x`;
+
+            const rebirthButton = document.querySelector('[data-action="rebirth"]');
+            rebirthButton.textContent = `Rebirth (${formatCompactNumber(rebirth.rebirths_available)} available; requires ${formatMoney(1000)})`;
+            rebirthButton.disabled = !rebirth.can_rebirth;
+
+            document.querySelectorAll("[data-rebirth-upgrade]").forEach((button) => {
+                const upgrade = rebirth.upgrades[button.dataset.rebirthUpgrade];
+                button.textContent = `${upgrade.title} (${upgrade.description}) — ${formatCompactNumber(upgrade.cost)} RB · Lv. ${formatCompactNumber(upgrade.level)}`;
+                button.disabled = rebirth.points < upgrade.cost;
+            });
+        }
