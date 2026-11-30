@@ -1,0 +1,6 @@
+Endpoints: `GET /api/state`, `GET /api/map`, `GET /api/airports/{id}`, `POST /api/upgrades/{id}/buy`,
+`POST /api/rebirth`, `POST /api/rebirth/upgrades/{id}/buy`, `GET /api/flight`, `GET /api/flight/info/{id}`,
+`POST /api/flight/start` (body `{"destination": "EFTP"}`).
+
+Flight distance is great-circle km; it is converted to the old map distance unit with
+`KM_PER_DISTANCE_UNIT = 20` (see `plane.py`) so earnings and speed keep the original balance.
